@@ -44,6 +44,17 @@ class GraphState(TypedDict):
 
 
 def _load_retriever(cfg: RAGConfig):
+    # Ensure numpy is available with a clear error if missing
+    try:
+        import numpy as _np  # noqa: F401
+    except Exception as e:
+        raise RuntimeError(
+            "NumPy is required but not available. Please install it first, e.g.,\n"
+            "  python -m pip install --upgrade pip setuptools wheel\n"
+            "  python -m pip install 'numpy>=1.26,<2.1'\n"
+            "If you are on macOS with Apple Silicon, ensure you are using a recent Python (3.10+) and pip."
+        ) from e
+
     embeddings = HuggingFaceEmbeddings(model_name=cfg.embed_model)
 
     # If a Chroma Server URL is provided, connect via HTTP client; otherwise use local persisted DB

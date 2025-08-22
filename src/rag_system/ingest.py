@@ -71,6 +71,16 @@ def ingest_corpus(
     # Build embeddings
     model_name = embedding_model or DEFAULT_EMBED_MODEL
     logger.info("Initializing embeddings model: %s", model_name)
+    # Ensure numpy is available with a clear error if missing
+    try:
+        import numpy as _np  # noqa: F401
+    except Exception as e:
+        raise RuntimeError(
+            "NumPy is required but not available. Please install it first, e.g.,\n"
+            "  python -m pip install --upgrade pip setuptools wheel\n"
+            "  python -m pip install 'numpy>=1.26,<2.1'\n"
+            "If you are on macOS with Apple Silicon, ensure you are using a recent Python (3.10+) and pip."
+        ) from e
     embeddings = HuggingFaceEmbeddings(model_name=model_name)
 
     # Write to Chroma (server or local)

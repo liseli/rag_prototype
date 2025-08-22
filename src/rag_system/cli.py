@@ -20,6 +20,11 @@ def main():
     p_extract.add_argument("--xpath", default=None, help="Optional XPath to nodes containing OCR text")
     p_extract.add_argument("--encoding", default="utf-8", help="Text encoding for output files")
 
+    # Ollama model pulling
+    p_pull = sub.add_parser("ollama_pull", help="Pull an Ollama model from an Ollama server")
+    p_pull.add_argument("--model", required=True, help="Model name/tag to pull (e.g., llama3.1:8b)")
+    p_pull.add_argument("--base_url", default=os.environ.get("OLLAMA_BASE_URL") or os.environ.get("OLLAMA_HOST") or "http://localhost:11434", help="Ollama base URL (default: http://localhost:11434)")
+
     p_ingest = sub.add_parser("ingest", help="Ingest text files into the vector store")
     p_ingest.add_argument("--source", default="data", help="Directory with .txt files")
     p_ingest.add_argument("--persist", default=".chroma", help="Directory to persist Chroma DB (ignored if --chroma_url is set)")
@@ -65,6 +70,33 @@ def main():
                 print(f" - {path}: {err}")
             if len(errors) > 20:
                 print(f" ... and {len(errors) - 20} more")
+
+    elif args.cmd == "ollama_pull":
+        try:
+            import ollama
+        except ImportError:
+            print("The 'ollama' package is not installed. Run: pip install ollama")
+            return
+        client = ollama.Client(host=args.base_url)
+        print(f"Pulling model '{args.model}' from {args.base_url} ...")
+        try:
+            for chunk in client.pull(model=args.model, stream=True):
+                status = chunk.get('status') or ''
+                progress = chunk.get('completed') or chunk.get('digest') or ''
+                if 'error' in chunk:
+                    print(f"Error: {chunk['error']}")
+                else:
+                    if 'total' in chunk and 'completed' in chunk:
+                        # Show bytes progress if available
+                        comp = chunk['completed']
+                        tot = chunk['total'] or 0
+                        pct = (comp / tot * 100) if tot else 0
+                        print(f" - {status}: {comp}/{tot} bytes ({pct:.1f}%)")
+                    else:
+                        print(f" - {status} {progress}")
+            print("Model pull completed.")
+        except Exception as e:
+            print(f"Failed to pull model '{args.model}': {e}")
 
     elif args.cmd == "ingest":
         location = ingest_corpus(

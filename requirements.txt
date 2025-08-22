@@ -1,3 +1,6 @@
+# Base scientific stack (install first to avoid missing wheels)
+numpy>=1.26,<2.1
+
 # Core RAG stack
 langchain>=0.2.10
 langchain-community>=0.2.10
