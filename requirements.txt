@@ -19,3 +19,9 @@ ollama>=0.3.0
 # Utilities
 python-dotenv>=1.0.1
 tiktoken>=0.7.0
+langchain-ollama
+langchain-chroma
+langchain_huggingface
+
+# UI (optional)
+gradio>=4.36.0

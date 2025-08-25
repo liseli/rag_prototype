@@ -4,18 +4,17 @@ from typing import Any, Dict, List, Optional, TypedDict
 from urllib.parse import urlparse
 
 from langchain_core.runnables import RunnableLambda
-from langchain_community.vectorstores import Chroma
-from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain.chains.combine_documents import create_stuff_documents_chain
 from langchain_core.prompts import ChatPromptTemplate
 from langgraph.graph import StateGraph, END
+from langchain_chroma import Chroma
+from langchain_huggingface import HuggingFaceEmbeddings
 
 import chromadb  # Chroma client (HTTP/server or local)
 
 # Optional LLM (OpenAI/Ollama) with graceful fallback
 from langchain_openai import ChatOpenAI  # type: ignore
-from langchain_community.chat_models import ChatOllama  # type: ignore
-
+from langchain_ollama import ChatOllama  # type: ignore
 
 @dataclass
 class RAGConfig:

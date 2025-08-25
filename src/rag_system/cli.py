@@ -3,9 +3,10 @@ import os
 import logging
 from pathlib import Path
 
-from .ingest import ingest_corpus
-from .graph import build_graph, RAGConfig
-from .ocr_extract import extract_dir
+from src.rag_system.ingest import ingest_corpus
+from src.rag_system.graph import build_graph, RAGConfig
+from src.rag_system.ocr_extract import extract_dir
+from src.rag_system.ui import launch_gradio
 
 
 def main():
@@ -47,6 +48,18 @@ def main():
     p_query.add_argument("--ollama_base_url", default=os.environ.get("OLLAMA_BASE_URL") or os.environ.get("OLLAMA_HOST"), help="Ollama base URL, e.g., http://localhost:11434")
     p_query.add_argument("--temperature", type=float, default=0.0)
     p_query.add_argument("--embed_model", default=os.environ.get("EMBED_MODEL", "sentence-transformers/all-MiniLM-L6-v2"))
+
+    # UI launcher
+    p_ui = sub.add_parser("ui", help="Launch Gradio UI")
+    p_ui.add_argument("--host", default=os.environ.get("UI_HOST", "127.0.0.1"))
+    p_ui.add_argument("--port", type=int, default=int(os.environ.get("UI_PORT", 7860)))
+    p_ui.add_argument("--share", action="store_true", help="Enable Gradio share link")
+
+    # Langflow launcher
+    p_lf = sub.add_parser("langflow", help="Launch Langflow UI")
+    p_lf.add_argument("--host", default=os.environ.get("LF_HOST", "127.0.0.1"))
+    p_lf.add_argument("--port", type=int, default=int(os.environ.get("LF_PORT", 7861)))
+    p_lf.add_argument("--open-browser", action="store_true")
 
     args = parser.parse_args()
 
@@ -126,10 +139,30 @@ def main():
             embed_model=args.embed_model,
             chroma_url=args.chroma_url,
         )
-        app = build_graph(cfg)
-        ans = app.invoke(args.question)
-        print("\n=== Answer ===\n")
-        print(ans)
+        try:
+            app = build_graph(cfg)
+            ans = app.invoke(args.question)
+            print("\n=== Answer ===\n")
+            print(ans)
+        except Exception as e:
+            msg = str(e)
+            if "Trying to instantiate configuration of type" in msg and "from JSON with type" in msg:
+                print("Configuration deserialization error detected.\n" 
+                      "This typically occurs when a LangChain/LangGraph component is loaded from JSON that includes a '_type' field "
+                      "which does not match the expected Python class. Possible causes include: \n"
+                      " - Passing a JSON/dict where the code expects a live object instance.\n"
+                      " - A saved configuration exported with a different library version.\n"
+                      " - Version mismatch among langchain, langgraph, or related packages.\n\n"
+                      "How to fix: \n"
+                      " 1) Do not pass raw JSON configs to this CLI; use command-line flags instead.\n"
+                      " 2) Ensure your dependencies are compatible (pip install -r requirements.txt).\n"
+                      " 3) If you are loading configs from files, ensure the '_type' matches the expected class for your version.")
+            else:
+                # Re-raise for unexpected errors to keep default behavior
+                raise
+
+    elif args.cmd == "ui":
+        launch_gradio(host=args.host, port=args.port, share=args.share)
 
 
 if __name__ == "__main__":
