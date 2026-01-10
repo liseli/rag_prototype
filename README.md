@@ -27,11 +27,13 @@ Setup
 
 Environment variables (optional)
 - EMBED_MODEL: HuggingFace embeddings model (default: sentence-transformers/all-MiniLM-L6-v2)
-- LLM_PROVIDER: choose 'ollama' (default) or 'openai'
+- LLM_PROVIDER: choose 'ollama' (default), 'openai', or 'github_models'
 - OLLAMA_MODEL: Ollama model to use (default: llama3.1:8b)
 - OLLAMA_BASE_URL (or OLLAMA_HOST): e.g., http://localhost:11434
 - OPENAI_API_KEY: if set and provider=openai, the system will use OpenAI Chat Completions
 - OPENAI_MODEL: default gpt-4o-mini
+- GITHUB_TOKEN: GitHub personal access token for GitHub Models API (when provider=github_models)
+- GITHUB_MODEL: GitHub Models model name (default: meta-llama/Llama-3.1-8B-Instruct)
 - CHROMA_URL: if set, the app connects to a Chroma Server (e.g., http://localhost:8000) instead of local .chroma
 
 Usage
@@ -64,6 +66,13 @@ Usage
    export OPENAI_API_KEY=sk-...
    python -m src.rag_system.cli query --provider openai --model gpt-4o-mini --chroma_url $CHROMA_URL "What is this repository about?"
 
+   # Use GitHub Models (free with GitHub account):
+   export GITHUB_TOKEN=github_pat_...
+   python -m src.rag_system.cli query --provider github_models --github_model meta-llama/Llama-3.1-8B-Instruct "What is this repository about?"
+
+3. Open the user interface (simple web app):
+   python -m src.rag_system.cli ui -  Define the environment variable `$CHROMA_URL=http://localhost:8000`
+
 Advanced options
 - Choose a different embedding model:
    python -m src.rag_system.cli ingest --embed_model sentence-transformers/all-mpnet-base-v2
@@ -73,6 +82,8 @@ Advanced options
    python -m src.rag_system.cli query --provider ollama --ollama_model llama3.1:8b --k 8 "Explain the stack used here"
    # OpenAI
    python -m src.rag_system.cli query --provider openai --model gpt-4o-mini --k 8 "Explain the stack used here"
+   # GitHub Models
+   python -m src.rag_system.cli query --provider github_models --github_model meta-llama/Llama-3.1-8B-Instruct --k 8 "Explain the stack used here"
 
 Project structure
 - src/rag_system/ingest.py       -> Ingestion pipeline (load, split, embed, index)
@@ -248,3 +259,36 @@ Notes
 - Model names are listed on https://ollama.com/library (e.g., llama3.1, mistral, codellama). Tags like :8b/:70b choose parameter sizes.
 - The first pull downloads the weights; subsequent pulls are fast.
 - If the server is remote, set OLLAMA_BASE_URL to that host, e.g., http://your-server:11434.
+
+
+Using GitHub Models (Free Cloud LLMs)
+--------------------------------------
+GitHub Models provides free access to various LLMs through a GitHub account. No credit card required.
+
+Setup:
+1. Create a GitHub Personal Access Token (PAT):
+   - Go to: https://models.github.ai to generate the token for specific model, it will redirect you to https://github.com/settings/tokens 
+   - Click "Generate new token (classic)" or "Generate new token"
+   - No special scopes/permissions needed for basic access
+   - The token will start with github_pat_
+
+2. Set the token as an environment variable:
+   export GITHUB_TOKEN=github_pat_YOUR_TOKEN_HERE
+
+3. Query using GitHub Models provider:
+   python -m src.rag_system.cli query --provider github_models "What is this repository about?"
+
+Available Models (examples):
+- meta-llama/Llama-3.1-8B-Instruct (default, good for most tasks)
+- meta-llama/Llama-3.1-70B-Instruct (larger, more capable)
+- meta-llama/Llama-3.2-11B-Vision-Instruct (multimodal)
+
+Features:
+- Free tier with reasonable rate limits
+- OpenAI-compatible API (no new dependencies)
+- No local GPU required
+- Endpoint: https://models.github.ai/inference
+
+Important Note:
+- The old Azure endpoint (https://models.inference.ai.azure.com) was deprecated in July 2025 and will stop working October 17, 2025
+- Always use the new GitHub Models API endpoint: https://models.github.ai/inference

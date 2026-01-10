@@ -15,6 +15,8 @@ def _cfg_from_inputs(
     openai_model: str,
     ollama_model: str,
     ollama_base_url: Optional[str],
+    github_model: str,
+    github_token: Optional[str],
     temperature: float,
     embed_model: str,
 ) -> RAGConfig:
@@ -27,6 +29,8 @@ def _cfg_from_inputs(
         model=openai_model or os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
         ollama_model=ollama_model or os.environ.get("OLLAMA_MODEL", "llama3.1:8b"),
         ollama_base_url=ollama_base_url or os.environ.get("OLLAMA_BASE_URL") or os.environ.get("OLLAMA_HOST"),
+        github_model=github_model or os.environ.get("GITHUB_MODEL", "meta-llama/Llama-3.1-8B-Instruct"),
+        github_token=github_token or os.environ.get("GITHUB_TOKEN"),
         temperature=float(temperature) if temperature is not None else 0.0,
         embed_model=embed_model or os.environ.get("EMBED_MODEL", "sentence-transformers/all-MiniLM-L6-v2"),
     )
@@ -50,10 +54,13 @@ def launch_gradio(host: str = "127.0.0.1", port: int = 7860, share: bool = False
                 collection_name = gr.Textbox(label="Collection Name", value="corpus")
                 embed_model = gr.Textbox(label="Embedding Model", value=os.environ.get("EMBED_MODEL", "sentence-transformers/all-MiniLM-L6-v2"))
             with gr.Row():
-                provider = gr.Dropdown(label="LLM Provider", choices=["ollama", "openai"], value=os.environ.get("LLM_PROVIDER", "ollama"))
+                provider = gr.Dropdown(label="LLM Provider", choices=["ollama", "openai", "github_models"], value=os.environ.get("LLM_PROVIDER", "ollama"))
                 openai_model = gr.Textbox(label="OpenAI Model", value=os.environ.get("OPENAI_MODEL", "gpt-4o-mini"))
                 ollama_model = gr.Textbox(label="Ollama Model", value=os.environ.get("OLLAMA_MODEL", "llama3.1:8b"))
                 ollama_base_url = gr.Textbox(label="Ollama Base URL", value=os.environ.get("OLLAMA_BASE_URL") or os.environ.get("OLLAMA_HOST") or "")
+            with gr.Row():
+                github_model = gr.Textbox(label="GitHub Models Model", value=os.environ.get("GITHUB_MODEL", "meta-llama/Llama-3.1-8B-Instruct"))
+                github_token = gr.Textbox(label="GitHub Token", value=os.environ.get("GITHUB_TOKEN", ""), type="password")
             with gr.Row():
                 k = gr.Slider(label="Top-K", minimum=1, maximum=20, step=1, value=5)
                 temperature = gr.Slider(label="Temperature", minimum=0.0, maximum=1.5, step=0.1, value=0.0)
@@ -69,12 +76,13 @@ def launch_gradio(host: str = "127.0.0.1", port: int = 7860, share: bool = False
 
         def do_rebuild(
             _persist_dir, _chroma_url, _collection_name, _k, _provider, _openai_model,
-            _ollama_model, _ollama_base_url, _temperature, _embed_model
+            _ollama_model, _ollama_base_url, _github_model, _github_token, _temperature, _embed_model
         ):
             try:
                 cfg = _cfg_from_inputs(
                     _persist_dir, _chroma_url or None, _collection_name, int(_k), _provider,
-                    _openai_model, _ollama_model, _ollama_base_url or None, float(_temperature), _embed_model,
+                    _openai_model, _ollama_model, _ollama_base_url or None,
+                    _github_model, _github_token or None, float(_temperature), _embed_model,
                 )
                 app = build_graph(cfg)
                 app_state["app"] = app
@@ -98,7 +106,8 @@ def launch_gradio(host: str = "127.0.0.1", port: int = 7860, share: bool = False
                 cfg = _cfg_from_inputs(
                     persist_dir.value, chroma_url.value or None, collection_name.value,
                     int(k.value), provider.value, openai_model.value, ollama_model.value,
-                    ollama_base_url.value or None, float(temperature.value), embed_model.value,
+                    ollama_base_url.value or None, github_model.value, github_token.value or None,
+                    float(temperature.value), embed_model.value,
                 )
                 app_state["app"] = build_graph(cfg)
                 app_state["cfg"] = cfg
@@ -117,7 +126,7 @@ def launch_gradio(host: str = "127.0.0.1", port: int = 7860, share: bool = False
 
         rebuild_btn.click(
             do_rebuild,
-            inputs=[persist_dir, chroma_url, collection_name, k, provider, openai_model, ollama_model, ollama_base_url, temperature, embed_model],
+            inputs=[persist_dir, chroma_url, collection_name, k, provider, openai_model, ollama_model, ollama_base_url, github_model, github_token, temperature, embed_model],
             outputs=[status],
         )
         ask_btn.click(do_ask, inputs=[question], outputs=[answer])
