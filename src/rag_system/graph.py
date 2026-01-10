@@ -25,12 +25,15 @@ class RAGConfig:
     chroma_url: Optional[str] = os.environ.get("CHROMA_URL")  # e.g., http://localhost:8000
 
     # LLM provider settings
-    provider: str = os.environ.get("LLM_PROVIDER", "ollama")  # 'ollama' or 'openai'
+    provider: str = os.environ.get("LLM_PROVIDER", "ollama")  # 'ollama', 'openai', or 'github_models'
     # OpenAI settings
     model: str = os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
     # Ollama settings
     ollama_model: str = os.environ.get("OLLAMA_MODEL", "llama3.1:8b")
     ollama_base_url: Optional[str] = os.environ.get("OLLAMA_BASE_URL") or os.environ.get("OLLAMA_HOST")
+    # GitHub Models settings
+    github_model: str = os.environ.get("GITHUB_MODEL", "meta-llama/Llama-3.1-8B-Instruct")
+    github_token: Optional[str] = os.environ.get("GITHUB_TOKEN")
 
     temperature: float = 0.0
     k: int = 5
@@ -87,12 +90,25 @@ def _llm_or_fallback(cfg: RAGConfig):
                 kwargs["base_url"] = cfg.ollama_base_url
             return ChatOllama(**kwargs)
         except Exception:
-            # If Ollama instantiation fails, fall through to OpenAI or fallback
+            # If Ollama instantiation fails, fall through to other providers
+            pass
+
+    # Try GitHub Models if configured
+    if cfg.provider.lower() == "github_models" and cfg.github_token:
+        try:
+            return ChatOpenAI(
+                api_key=cfg.github_token,
+                base_url="https://models.inference.ai.azure.com/",
+                model=cfg.github_model,
+                temperature=cfg.temperature,
+            )
+        except Exception:
+            # If GitHub Models fails, fall through to OpenAI or fallback
             pass
 
     # Next, try OpenAI if configured
     api_key = os.environ.get("OPENAI_API_KEY")
-    if api_key and cfg.provider.lower() in ("openai", "auto", "ollama"):
+    if api_key and cfg.provider.lower() in ("openai", "auto", "ollama", "github_models"):
         try:
             return ChatOpenAI(api_key=api_key, model=cfg.model, temperature=cfg.temperature)
         except Exception:

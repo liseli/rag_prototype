@@ -42,10 +42,12 @@ def main():
     p_query.add_argument("--persist", default=".chroma", help="Local Chroma directory (ignored if --chroma_url is set)")
     p_query.add_argument("--chroma_url", default=os.environ.get("CHROMA_URL"), help="Chroma Server URL (e.g., http://localhost:8000). If set, uses server mode.")
     p_query.add_argument("--k", type=int, default=5)
-    p_query.add_argument("--provider", choices=["ollama", "openai"], default=os.environ.get("LLM_PROVIDER", "ollama"))
+    p_query.add_argument("--provider", choices=["ollama", "openai", "github_models"], default=os.environ.get("LLM_PROVIDER", "ollama"), help="LLM provider to use")
     p_query.add_argument("--model", default=os.environ.get("OPENAI_MODEL", "gpt-4o-mini"), help="OpenAI model (when provider=openai)")
     p_query.add_argument("--ollama_model", default=os.environ.get("OLLAMA_MODEL", "llama3.1:8b"), help="Ollama model name/tag (when provider=ollama)")
     p_query.add_argument("--ollama_base_url", default=os.environ.get("OLLAMA_BASE_URL") or os.environ.get("OLLAMA_HOST"), help="Ollama base URL, e.g., http://localhost:11434")
+    p_query.add_argument("--github_model", default=os.environ.get("GITHUB_MODEL", "meta-llama/Llama-3.1-8B-Instruct"), help="GitHub Models model name (when provider=github_models)")
+    p_query.add_argument("--github_token", default=os.environ.get("GITHUB_TOKEN"), help="GitHub personal access token for GitHub Models API")
     p_query.add_argument("--temperature", type=float, default=0.0)
     p_query.add_argument("--embed_model", default=os.environ.get("EMBED_MODEL", "sentence-transformers/all-MiniLM-L6-v2"))
 
@@ -135,6 +137,8 @@ def main():
             model=args.model,
             ollama_model=args.ollama_model,
             ollama_base_url=args.ollama_base_url,
+            github_model=args.github_model,
+            github_token=args.github_token,
             temperature=args.temperature,
             embed_model=args.embed_model,
             chroma_url=args.chroma_url,
